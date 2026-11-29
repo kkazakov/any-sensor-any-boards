@@ -1,14 +1,6 @@
-# ESP8266 / ESP32-S2 Sensor Node
+# ESP8266 / ESP32 Sensor Node
 
-Firmware for an ESP8266 or ESP32-S2 sensor node that reads I2C climate/air-quality/light sensors plus an optional single-wire **DHT22/AM2302**, and publishes the measurements to **Home Assistant** and **OpenSenseMap**. Wi-Fi, sensor selection, pins, credentials, and intervals are configured at runtime from a built-in web page and stored on the device. The firmware image is board-specific; the deployment configuration is not.
-
-## Screenshots
-
-Captured from a LOLIN S2 Mini with a DHT22; the same page runs on the ESP8266 build.
-
-| Dark theme | Light theme |
-|---|---|
-| [<img src="docs/images/ui-dark.webp" width="420" alt="Sensor setup page, dark theme">](docs/images/ui-dark.webp) | [<img src="docs/images/ui-light.webp" width="420" alt="Sensor setup page, light theme">](docs/images/ui-light.webp) |
+Firmware for ESP8266- and ESP32-based sensor nodes that reads I2C climate/air-quality/light sensors plus an optional single-wire **DHT22/AM2302**, and publishes the measurements to **Home Assistant** and **OpenSenseMap**. Wi-Fi, sensor selection, pins, credentials, and intervals are configured at runtime from a built-in web page and stored on the device. The firmware image is board-specific; the deployment configuration is not.
 
 ## Features
 
@@ -81,7 +73,7 @@ Home Assistant and OpenSenseMap are **plain HTTP** in this firmware; TLS is not 
 - PlatformIO Core 6.x; the first build installs the Espressif 8266/32 platform.
 - A data-capable USB cable. ESP8266 boards need a USB serial adapter/driver; the S2 Mini uses native USB.
 - Python 3 and pyserial (PlatformIO ships pyserial; `monitor.sh` uses it).
-- Optional: a 2.4 GHz Wi-Fi network; the ESP8266 and ESP32-S2 are 2.4 GHz only.
+- Optional: a 2.4 GHz Wi-Fi network; ESP8266 and ESP32 boards are 2.4 GHz only.
 
 The repository root contains `platformio.ini`, `src/`, `web/`, `tools/`, `flash.sh`, and `monitor.sh`. There is no compile-time `.env` configuration.
 
@@ -215,6 +207,14 @@ Passwords and the HA token are blank-to-keep: leaving the field empty preserves 
 
 When `/api/status` reports `wifi:false`, the Home Assistant and OpenSenseMap fieldsets are disabled and a notice explains why. They unlock automatically when Wi-Fi is connected.
 
+## Screenshots
+
+Captured from a LOLIN S2 Mini with a DHT22; the same page runs on the ESP8266 build.
+
+| Dark theme | Light theme |
+|---|---|
+| [<img src="docs/images/ui-dark.webp" width="420" alt="Sensor setup page, dark theme">](docs/images/ui-dark.webp) | [<img src="docs/images/ui-light.webp" width="420" alt="Sensor setup page, light theme">](docs/images/ui-light.webp) |
+
 ## Runtime Behavior
 
 - Every enabled I2C sensor is sampled once per second.
@@ -228,7 +228,7 @@ When `/api/status` reports `wifi:false`, the Home Assistant and OpenSenseMap fie
 
 ```mermaid
 flowchart LR
-  I2C["I2C sensors (AHT/BMP/BME/ENS160/BH1750)"] --> FW["ESP8266 / ESP32-S2 firmware"]
+  I2C["I2C sensors (AHT/BMP/BME/ENS160/BH1750)"] --> FW["ESP8266 / ESP32 firmware"]
   DHT["DHT22/AM2302"] --> FW
   UI["Web UI"] --> CFG["/config.json (LittleFS)"]
   CFG --> FW
