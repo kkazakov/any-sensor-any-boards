@@ -27,8 +27,8 @@ MQTT is **not** part of this firmware; it was replaced by the direct Home Assist
 
 |  | PlatformIO env | Board | Notes |
 |---|---|---|---|
-| <img src="docs/images/d1_mini.webp" width="120" alt="WEMOS D1 mini"> | `d1_mini` | WEMOS D1 mini / generic ESP8266 (ESP-12E module) | 4 MB flash, DIO, 80 MHz, 115200 upload. I2C defaults D3/D4, DHT GPIO14. |
-| <img src="docs/images/lolin_s2_mini.webp" width="120" alt="WEMOS LOLIN S2 Mini"> | `lolin_s2_mini` | WEMOS LOLIN S2 Mini (ESP32-S2FN4R2) | 4 MB flash, 2 MB PSRAM, 240 MHz, native USB. Hardware I2C GPIO33/GPIO35, DHT GPIO14. |
+| <img src="docs/images/d1_mini.webp?v=2" width="120" alt="WEMOS D1 mini"> | `d1_mini` | WEMOS D1 mini / generic ESP8266 (ESP-12E module) | 4 MB flash, DIO, 80 MHz, 115200 upload. I2C defaults D3/D4, DHT GPIO14. |
+| <img src="docs/images/lolin_s2_mini.webp?v=2" width="120" alt="WEMOS LOLIN S2 Mini"> | `lolin_s2_mini` | WEMOS LOLIN S2 Mini (ESP32-S2FN4R2) | 4 MB flash, 2 MB PSRAM, 240 MHz, native USB. Hardware I2C GPIO33/GPIO35, DHT GPIO14. |
 
 The board name comes from `BOARD_NAME` and appears in the page header, e.g. **“Sensor setup, D1 mini”**. Each board has its own PlatformIO environment; add more as described in [Adding a board](#adding-a-board).
 
