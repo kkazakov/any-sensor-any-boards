@@ -19,9 +19,9 @@ MQTT is **not** part of this firmware; it was replaced by the direct Home Assist
 
 |  | PlatformIO env | Board | Notes |
 |---|---|---|---|
-| <img src="docs/images/d1_mini_v2.webp" width="180" alt="WEMOS D1 mini"> | `d1_mini` | WEMOS D1 mini / generic ESP8266 (ESP-12E module) | 4 MB flash, DIO, 80 MHz, 115200 upload. I2C defaults D3/D4, DHT GPIO14. |
-| <img src="docs/images/lolin_s2_mini_v2.webp" width="180" alt="WEMOS LOLIN S2 Mini"> | `lolin_s2_mini` | WEMOS LOLIN S2 Mini (ESP32-S2FN4R2) | 4 MB flash, 2 MB PSRAM, 240 MHz, native USB. Hardware I2C GPIO33/GPIO35, DHT GPIO14. |
-| <img src="docs/images/esp32_c6_devkitc_1.webp" width="180" alt="Espressif ESP32-C6-DevKitC-1"> | `esp32c6` | Espressif ESP32-C6-DevKitC-1 (16 MB flash) | 16 MB flash, 160 MHz RISC-V, native USB Serial/JTAG (`Serial` is the USB CDC). I2C GPIO23/GPIO22, DHT GPIO14. Uses a 3 MB app / 12.5 MB LittleFS partition table. Needs the pioarduino Arduino core 3.x fork. |
+| <img src="docs/images/d1_mini_v2.webp" width="240" alt="WEMOS D1 mini"> | `d1_mini` | WEMOS D1 mini / generic ESP8266 (ESP-12E module) | 4 MB flash, DIO, 80 MHz, 115200 upload. I2C defaults D3/D4, DHT GPIO14. |
+| <img src="docs/images/lolin_s2_mini_v2.webp" width="240" alt="WEMOS LOLIN S2 Mini"> | `lolin_s2_mini` | WEMOS LOLIN S2 Mini (ESP32-S2FN4R2) | 4 MB flash, 2 MB PSRAM, 240 MHz, native USB. Hardware I2C GPIO33/GPIO35, DHT GPIO14. |
+| <img src="docs/images/esp32_c6_devkitc_1.webp" width="240" alt="Espressif ESP32-C6-DevKitC-1"> | `esp32c6` | Espressif ESP32-C6-DevKitC-1 (16 MB flash) | 16 MB flash, 160 MHz RISC-V, native USB Serial/JTAG (`Serial` is the USB CDC). I2C GPIO23/GPIO22, DHT GPIO14. Uses a 3 MB app / 12.5 MB LittleFS partition table. Needs the pioarduino Arduino core 3.x fork. |
 
 The board name comes from `BOARD_NAME` and appears in the page header, e.g. **“Sensor setup, D1 mini”**. Each board has its own PlatformIO environment; add more as described in [Adding a board](#adding-a-board).
 
