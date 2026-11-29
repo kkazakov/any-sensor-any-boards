@@ -36,15 +36,13 @@ The board name comes from `BOARD_NAME` and appears in the page header, e.g. **â€
 
 |  | Sensor | Bus / address | Measures |
 |---|---|---|---|
-| <img src="docs/images/aht10.svg" width="120" alt="AHT10 placeholder"> | AHT10 | I2C `0x38` | Temperature, humidity |
-| <img src="docs/images/bmp180.svg" width="120" alt="BMP180 placeholder"> | BMP180 | I2C `0x77` | Temperature, pressure |
+| <img src="docs/images/aht10.webp" width="120" alt="AHT10"> | AHT10 | I2C `0x38` | Temperature, humidity |
+| <img src="docs/images/bmp180.webp" width="120" alt="BMP180"> | BMP180 | I2C `0x77` | Temperature, pressure |
 | <img src="docs/images/bmp280.webp" width="120" alt="BMP280 sensor"> | BMP280 | I2C `0x76` or `0x77` | Temperature, pressure |
-| <img src="docs/images/bme280.svg" width="120" alt="BME280 placeholder"> | BME280 | I2C `0x76` or `0x77` | Temperature, humidity, pressure |
-| <img src="docs/images/ens160.svg" width="120" alt="ENS160 + AHT21 placeholder"> | ENS160+AHT21 combo | ENS160 `0x52`/`0x53`, AHT21 `0x38` | Temperature, humidity, eCO2, TVOC, AQI |
-| <img src="docs/images/bh1750.svg" width="120" alt="BH1750 placeholder"> | BH1750 | I2C `0x23` or `0x5C` | Illuminance (lux) |
-| <img src="docs/images/dht22.svg" width="120" alt="DHT22 / AM2302 placeholder"> | DHT22 / AM2302 | Single wire, one data GPIO | Temperature, humidity |
-
-Placeholder images are used for sensors without a suitable generic photo; replace them in `docs/images/` when you have your own.
+| <img src="docs/images/bme280.webp" width="120" alt="BME280"> | BME280 | I2C `0x76` or `0x77` | Temperature, humidity, pressure |
+| <img src="docs/images/ens160.webp" width="120" alt="ENS160 + AHT21"> | ENS160+AHT21 combo | ENS160 `0x52`/`0x53`, AHT21 `0x38` | Temperature, humidity, eCO2, TVOC, AQI |
+| <img src="docs/images/bh1750.webp" width="120" alt="BH1750"> | BH1750 | I2C `0x23` or `0x5C` | Illuminance (lux) |
+| <img src="docs/images/dht22.webp" width="120" alt="DHT22 / AM2302"> | DHT22 / AM2302 | Single wire, one data GPIO | Temperature, humidity |
 
 ### Address groups
 
@@ -368,7 +366,7 @@ Then `./flash.sh --env nodemcuv2`. `flash.sh` discovers the new environment auto
 | `src/chota_css_gz.h` | Generated gzipped Chota stylesheet. Do not edit. |
 | `web/chota.min.css` | Chota 0.9.2 source stylesheet. |
 | `tools/embed_web_assets.py` | PlatformIO `pre:` script that gzips the stylesheet into the header. |
-| `docs/images/` | README screenshots and board/sensor images/placeholders. |
+| `docs/images/` | README screenshots and board/sensor images. |
 | `platformio.ini` | Shared build settings and per-board environments. |
 | `flash.sh` | Required-board flash wrapper; lists supported environments. |
 | `monitor.sh` | pyserial monitor; `--reset` shows the boot log. |
@@ -439,9 +437,8 @@ Then `./flash.sh --env nodemcuv2`. `flash.sh` discovers the new environment auto
 ## Image Credits
 
 - D1 mini and LOLIN S2 Mini photos: WEMOS product images.
-- BMP280 photo: Wikimedia Commons (`BMP280Sensor.jpg`).
+- Sensor photos: project author.
 - UI screenshots: captured from a LOLIN S2 Mini build at the time of writing.
-- Other sensor images are labeled placeholders; replace them in `docs/images/` with your own photos.
 
 ## Related Documentation
 
