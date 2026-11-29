@@ -27,6 +27,14 @@ using WebServerType = WebServer;
 #include <BH1750.h>
 #include "chota_css_gz.h"
 
+// Firmware identity. Bump FIRMWARE_VERSION for every release; it is shown in
+// the page footer and reported by /api/status. __DATE__/__TIME__ are the
+// compile time of this translation unit, i.e. the build stamp.
+#ifndef FIRMWARE_VERSION
+#define FIRMWARE_VERSION "1.0.0"
+#endif
+#define FIRMWARE_BUILT __DATE__ " " __TIME__
+
 // Per-board identity, set by the PlatformIO environment (see platformio.ini).
 #ifndef BOARD_NAME
 #define BOARD_NAME "ESP8266"
@@ -44,6 +52,17 @@ using WebServerType = WebServer;
 #endif
 #ifndef BOARD_DEFAULT_DHT_PIN
 #define BOARD_DEFAULT_DHT_PIN 14
+#endif
+
+// Highest GPIO number accepted from the web form. ESP32-C6 exposes GPIO0-23.
+#ifndef BOARD_MAX_GPIO
+#if defined(ESP8266)
+#define BOARD_MAX_GPIO 16
+#elif defined(CONFIG_IDF_TARGET_ESP32C6)
+#define BOARD_MAX_GPIO 23
+#else
+#define BOARD_MAX_GPIO 46
+#endif
 #endif
 
 // Runtime configuration, stored as JSON in LittleFS. Nothing is compiled in.
@@ -518,7 +537,14 @@ SensorReadings getSensorReadings(int t) {
 // I2C pin probe: cycle GPIO pairs and known addresses, identify by chip ID.
 // ---------------------------------------------------------------------------
 
-#if defined(ESP32)
+#if defined(CONFIG_IDF_TARGET_ESP32C6)
+// ESP32-C6: header GPIOs. 12/13 are USB Serial/JTAG, 16/17 UART0, and 24-30
+// are the in-package flash bus, so none of those are probed.
+const uint8_t PROBE_PINS[] = {
+    BOARD_DEFAULT_SDA, BOARD_DEFAULT_SCL,
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 18, 19, 20, 21, 22, 23
+};
+#elif defined(ESP32)
 // S2 Mini: hardware I2C first, then every GPIO broken out on its headers.
 // GPIO 0 (BOOT), 19/20 (USB), 26-32 (flash/PSRAM), 43/44 (UART0) are not usable.
 const uint8_t PROBE_PINS[] = {
@@ -686,10 +712,15 @@ const char* osemId(const PerSensor& p, int q) {
     }
 }
 
-// ESP8266 Stream timeouts are milliseconds; ESP32 WiFiClient uses seconds.
+// ESP8266 Stream timeouts are milliseconds. ESP32 core 2.x WiFiClient takes
+// seconds, but core 3.x (needed for ESP32-C6) inherits Stream's milliseconds.
 void setClientTimeout(WiFiClient& client) {
 #if defined(ESP32)
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+    client.setTimeout(HTTP_TIMEOUT_MS);
+#else
     client.setTimeout(HTTP_TIMEOUT_MS / 1000);
+#endif
 #else
     client.setTimeout(HTTP_TIMEOUT_MS);
 #endif
@@ -950,6 +981,7 @@ input:disabled { cursor: not-allowed; }
 .sub-card > header h5 { margin: 0; font-size: 13px; font-weight: 650; }
 .sub-card > footer { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .save-msg { font-size: 13px; }
+.site-footer { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 16px; flex-wrap: wrap; margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--border-soft); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
   main.container { padding-top: 16px; }
   .card { padding: 16px; }
@@ -1061,6 +1093,10 @@ input:disabled { cursor: not-allowed; }
     </fieldset>
   </div>
 
+  <footer class="site-footer">
+    <span id="fw-version"></span>
+    <span id="fw-built"></span>
+  </footer>
 </main>
 <script>
 (function () {
@@ -1403,6 +1439,8 @@ input:disabled { cursor: not-allowed; }
     if (restarting) return;
     fetch('/api/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
       if (s.board) $('board-name').textContent = s.board;
+      if (s.version) $('fw-version').textContent = 'Firmware v' + s.version;
+      if (s.build_date) $('fw-built').textContent = 'Built ' + s.build_date;
       $('net-info').textContent = (s.mode === 'ap' ? 'Setup AP' : 'WiFi') + ' · ' + s.ip;
       // Integrations need a network; the setup AP cannot reach HA or OSeM.
       var online = !!s.wifi;
@@ -1466,10 +1504,8 @@ int parsePin(const String& v) {
         if (n >= 0 && n <= 8 && String(n) == s.substring(1)) return dPins[n];
         return -1;
     }
-    const int maxPin = 16;
-#else
-    const int maxPin = 46;
 #endif
+    const int maxPin = BOARD_MAX_GPIO;
     int n = s.toInt();
     if (n < 0 || n > maxPin || String(n) != s) return -1;
     return n;
@@ -1626,6 +1662,8 @@ void handleStatus() {
     doc["mode"] = ap_mode ? "ap" : "sta";
     doc["ip"] = ap_mode ? WiFi.softAPIP().toString() : WiFi.localIP().toString();
     doc["board"] = BOARD_NAME;
+    doc["version"] = FIRMWARE_VERSION;
+    doc["build_date"] = FIRMWARE_BUILT;
     doc["ap_name"] = ap_ssid;
     doc["rssi"] = WiFi.RSSI();
     doc["uptime_s"] = millis() / 1000;
@@ -1807,6 +1845,7 @@ void setup() {
     Serial.begin(9600);
     Serial.println();
     Serial.println("Starting up...");
+    Serial.printf("Firmware v%s, built %s\n", FIRMWARE_VERSION, FIRMWARE_BUILT);
 
 #if defined(ESP32)
     if (!LittleFS.begin(true)) Serial.println("LittleFS mount failed");

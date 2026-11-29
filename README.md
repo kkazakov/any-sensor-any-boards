@@ -21,8 +21,11 @@ MQTT is **not** part of this firmware; it was replaced by the direct Home Assist
 |---|---|---|---|
 | <img src="docs/images/d1_mini_v2.webp" width="120" alt="WEMOS D1 mini"> | `d1_mini` | WEMOS D1 mini / generic ESP8266 (ESP-12E module) | 4 MB flash, DIO, 80 MHz, 115200 upload. I2C defaults D3/D4, DHT GPIO14. |
 | <img src="docs/images/lolin_s2_mini_v2.webp" width="120" alt="WEMOS LOLIN S2 Mini"> | `lolin_s2_mini` | WEMOS LOLIN S2 Mini (ESP32-S2FN4R2) | 4 MB flash, 2 MB PSRAM, 240 MHz, native USB. Hardware I2C GPIO33/GPIO35, DHT GPIO14. |
+| <img src="docs/images/esp32_c6_devkitc_1.webp" width="120" alt="Espressif ESP32-C6-DevKitC-1"> | `esp32c6` | Espressif ESP32-C6-DevKitC-1 (16 MB flash) | 16 MB flash, 160 MHz RISC-V, native USB Serial/JTAG (`Serial` is the USB CDC). I2C GPIO23/GPIO22, DHT GPIO14. Uses a 3 MB app / 12.5 MB LittleFS partition table. Needs the pioarduino Arduino core 3.x fork. |
 
 The board name comes from `BOARD_NAME` and appears in the page header, e.g. **“Sensor setup, D1 mini”**. Each board has its own PlatformIO environment; add more as described in [Adding a board](#adding-a-board).
+
+The official PlatformIO `espressif32` platform ships Arduino core 2.x, which has no ESP32-C6 target. Both ESP32 environments pin the [pioarduino](https://github.com/pioarduino/platform-espressif32) fork with Arduino core 3.3.13; the ESP8266 environment stays on the official `espressif8266` platform. One shared core avoids PlatformIO's package-name collision between core 2 and core 3 when switching environments.
 
 ## Supported Sensors
 
@@ -62,6 +65,7 @@ Home Assistant and OpenSenseMap are **plain HTTP** in this firmware; TLS is not 
 - SDA/SCL are runtime settings in **Hardware**:
   - D1 mini defaults: **D3 (GPIO0) / D4 (GPIO2)**
   - S2 Mini defaults: **GPIO33 / GPIO35**
+  - ESP32-C6 defaults: **GPIO23 / GPIO22**
 - BH1750: connect to the same I2C bus. `ADDR` low = `0x23`, high = `0x5C`.
 - DHT22/AM2302: **3.3 V**, **GND**, and one data GPIO (default **GPIO14**). Fit a 10 kΩ pull-up from data to 3.3 V for a bare sensor; most breakouts include it.
 - All GPIOs are **3.3 V only** and not 5 V tolerant.
@@ -70,8 +74,8 @@ Home Assistant and OpenSenseMap are **plain HTTP** in this firmware; TLS is not 
 
 ### 0. Prerequisites
 
-- PlatformIO Core 6.x; the first build installs the Espressif 8266/32 platform.
-- A data-capable USB cable. ESP8266 boards need a USB serial adapter/driver; the S2 Mini uses native USB.
+- PlatformIO Core 6.2 or newer; the first build installs the Espressif 8266 platform. Both ESP32 environments download the pioarduino platform and Arduino core 3.x.
+- A data-capable USB cable. ESP8266 boards need a USB serial adapter/driver; the S2 Mini and ESP32-C6 use native USB.
 - Python 3 and pyserial (PlatformIO ships pyserial; `monitor.sh` uses it).
 - Optional: a 2.4 GHz Wi-Fi network; ESP8266 and ESP32 boards are 2.4 GHz only.
 
@@ -82,6 +86,7 @@ The repository root contains `platformio.ini`, `src/`, `web/`, `tools/`, `flash.
 ```bash
 pio run -e d1_mini        # ESP8266 D1 mini / generic
 pio run -e lolin_s2_mini  # ESP32-S2 Mini
+pio run -e esp32c6        # ESP32-C6
 ```
 
 Compilation is the only automated gate. There is no test suite, CI, or linter configuration.
@@ -96,6 +101,9 @@ Compilation is the only automated gate. There is no test suite, CI, or linter co
 
 # ESP32-S2 Mini on native USB
 ./flash.sh --env lolin_s2_mini
+
+# ESP32-C6 on native USB
+./flash.sh --env esp32c6
 
 # Flash without opening the monitor
 ./flash.sh --env d1_mini --no-monitor
@@ -113,21 +121,22 @@ The supported-board list is generated from `platformio.ini`:
 Supported boards:
   d1_mini        d1_mini        D1 mini
   lolin_s2_mini  lolin_s2_mini  ESP32-S2 Mini
+  esp32c6        esp32-c6-devkitc-1 ESP32-C6
 ```
 
-**S2 Mini upload notes:** it normally appears as `/dev/ttyACM0`. If the first upload cannot connect, hold **BOOT** (GPIO0), tap **RST**, release **BOOT**, then retry; press **RST** after flashing. `flash.sh` re-detects the port if USB re-enumerates.
+**S2 Mini and ESP32-C6 upload notes:** they normally appear as `/dev/ttyACM0`. If the first upload cannot connect, hold **BOOT**, tap **RST**, release **BOOT**, then retry; press **RST** after flashing. On the C6, the boot button is GPIO9. `flash.sh` re-detects the port if USB re-enumerates.
 
 ### 3. Monitor the serial log
 
 ```bash
 ./monitor.sh                              # auto-detect the port
 ./monitor.sh /dev/ttyUSB0                 # explicit ESP8266 port
-./monitor.sh /dev/ttyACM0                 # explicit S2 Mini port
+./monitor.sh /dev/ttyACM0                 # explicit S2 Mini / C6 port
 ./monitor.sh /dev/ttyACM0 --reset         # reset and show the boot log
 ./monitor.sh --baud 115200                # override baud
 ```
 
-ESP8266 runs at **9600 baud**. The S2 Mini's native USB CDC ignores the baud rate; `monitor.sh` still opens it at 9600. If `--reset` has no effect on native USB, press the board's **RST** button.
+ESP8266 runs at **9600 baud**. The S2 Mini and ESP32-C6 native USB CDC ignores the baud rate; `monitor.sh` still opens it at 9600. If `--reset` has no effect on native USB, press the board's **RST** button.
 
 Expected boot lines include `Starting up...`, `WiFi connected, IP ...` or `Access point Sensor-XXXX, IP 192.168.4.1`, and `Setup complete!`.
 
@@ -327,17 +336,33 @@ build_flags =
     -DBOARD_DEFAULT_DHT_PIN=14
 
 [env:lolin_s2_mini]
-platform = espressif32
+platform = https://github.com/pioarduino/platform-espressif32/releases/download/55.03.313/platform-espressif32.zip
 board = lolin_s2_mini
 board_build.partitions = default.csv
+lib_ldf_mode = chain
 build_flags =
     -DBOARD_NAME='"ESP32-S2 Mini"'
     -DBOARD_DEFAULT_SDA=33
     -DBOARD_DEFAULT_SCL=35
     -DBOARD_DEFAULT_DHT_PIN=14
+
+[env:esp32c6]
+platform = https://github.com/pioarduino/platform-espressif32/releases/download/55.03.313/platform-espressif32.zip
+board = esp32-c6-devkitc-1
+board_build.partitions = partitions_16mb.csv
+board_upload.flash_size = 16MB
+board_upload.maximum_size = 16777216
+lib_ldf_mode = chain
+build_flags =
+    -DBOARD_NAME='"ESP32-C6"'
+    -DBOARD_DEFAULT_SDA=23
+    -DBOARD_DEFAULT_SCL=22
+    -DBOARD_DEFAULT_DHT_PIN=14
+    -DARDUINO_USB_CDC_ON_BOOT=1
+    -DARDUINO_USB_MODE=1
 ```
 
-Libraries include AHTX0, BME280, BMP085, BMP280, ENS160, DHT, BH1750, Unified Sensor, and ArduinoJson.
+Both ESP32 environments use the pioarduino release URL because the official `espressif32` platform does not provide an Arduino core for the C6, and PlatformIO cannot keep core 2 and core 3 installed under the same package name across environments. They override the base `lib_ldf_mode = chain+` with `chain`: core 3 hides `Network.h` behind `SOC_WIFI_SUPPORTED`, which PlatformIO's preprocessor-aware LDF otherwise drops. `partitions_16mb.csv` covers the full 16 MB flash with a 3 MB application slot and a 12.5 MB LittleFS partition; the firmware has no OTA. Libraries include AHTX0, BME280, BMP085, BMP280, ENS160, DHT, BH1750, Unified Sensor, and ArduinoJson.
 
 ### Adding a board
 
@@ -354,7 +379,7 @@ build_flags =
     -DBOARD_DEFAULT_DHT_PIN=14
 ```
 
-Then `./flash.sh --env nodemcuv2`. `flash.sh` discovers the new environment automatically. Set a different upload speed, flash mode, or partition table in the environment if required. Pins remain runtime settings; the macros are defaults.
+Then `./flash.sh --env nodemcuv2`. `flash.sh` discovers the new environment automatically. Set a different upload speed, flash mode, or partition table in the environment if required. Pins remain runtime settings; the macros are defaults. New ESP32 environments should reuse the pinned pioarduino `platform` URL and `lib_ldf_mode = chain` from the existing ESP32 envs; adding an official-platform ESP32 env would overwrite the shared Arduino core.
 
 `BOARD_NAME` must be a quoted C string. It is compiled into `/api/status` as `board` and shown in the page header. If omitted, the fallback is `ESP8266`.
 
@@ -368,6 +393,7 @@ Then `./flash.sh --env nodemcuv2`. `flash.sh` discovers the new environment auto
 | `tools/embed_web_assets.py` | PlatformIO `pre:` script that gzips the stylesheet into the header. |
 | `docs/images/` | README screenshots and board/sensor images. |
 | `platformio.ini` | Shared build settings and per-board environments. |
+| `partitions_16mb.csv` | ESP32-C6 16 MB flash layout: 3 MB app, 12.5 MB LittleFS. |
 | `flash.sh` | Required-board flash wrapper; lists supported environments. |
 | `monitor.sh` | pyserial monitor; `--reset` shows the boot log. |
 | `include/`, `lib/`, `test/` | Stock PlatformIO stubs; no project code or tests. |
@@ -403,7 +429,7 @@ Then `./flash.sh --env nodemcuv2`. `flash.sh` discovers the new environment auto
 
 ### Testing
 
-`pio run -e d1_mini` and `pio run -e lolin_s2_mini` are the only automated checks. Behavior is hardware-in-the-loop: flash, open the page, watch the log.
+`pio run -e d1_mini`, `pio run -e lolin_s2_mini`, and `pio run -e esp32c6` are the only automated checks. Behavior is hardware-in-the-loop: flash, open the page, watch the log.
 
 ## Troubleshooting
 
@@ -413,6 +439,7 @@ Then `./flash.sh --env nodemcuv2`. `flash.sh` discovers the new environment auto
 | **Port is busy** | A monitor holds the port; stop it, e.g. `pkill -f 'python3 - /dev/ttyUSB0'`. |
 | No serial output | Check port/cable. ESP8266 is 9600 baud; S2 USB CDC ignores baud. Use `./monitor.sh`; press **RST** if `--reset` does nothing. |
 | S2 Mini upload cannot connect | Hold **BOOT**, tap **RST**, release **BOOT**, retry; press **RST** after flashing. |
+| ESP32-C6 upload cannot connect | Hold **BOOT** (GPIO9), tap **RST**, release **BOOT**, retry; press **RST** after flashing. |
 | I2C sensor not detected | Check 3.3 V/GND/SDA/SCL, type, pins, and address conflicts. Use **Probe I2C**, save, restart. Retry is automatic every 30 s. |
 | BH1750 shows nothing | Check `ADDR` (`0x23` low / `0x5C` high), 3.3 V/GND/SDA/SCL, and the selected sensor. Use **Probe I2C**. |
 | DHT22 shows “Not available” | Check 3.3 V/GND, the DHT data pin (default GPIO14), and the 10 kΩ pull-up. Use **Probe DHT**; it needs 2.5 s between reads. |
@@ -437,6 +464,7 @@ Then `./flash.sh --env nodemcuv2`. `flash.sh` discovers the new environment auto
 ## Image Credits
 
 - D1 mini and LOLIN S2 Mini photos: WEMOS product images.
+- ESP32-C6-DevKitC-1 photo: Espressif product image.
 - Sensor photos: project author.
 - UI screenshots: captured from a LOLIN S2 Mini build at the time of writing.
 
@@ -447,4 +475,4 @@ Then `./flash.sh --env nodemcuv2`. `flash.sh` discovers the new environment auto
 
 ## Support
 
-Use the repository issue tracker. Include the board environment (`d1_mini`, `lolin_s2_mini`, or your added env), sensor(s), behavior, and relevant serial log lines. Never paste Wi-Fi passwords, HA tokens, or full `/config.json` dumps.
+Use the repository issue tracker. Include the board environment (`d1_mini`, `lolin_s2_mini`, `esp32c6`, or your added env), sensor(s), behavior, and relevant serial log lines. Never paste Wi-Fi passwords, HA tokens, or full `/config.json` dumps.
