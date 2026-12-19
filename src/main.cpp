@@ -31,7 +31,7 @@ using WebServerType = WebServer;
 // the page footer and reported by /api/status. __DATE__/__TIME__ are the
 // compile time of this translation unit, i.e. the build stamp.
 #ifndef FIRMWARE_VERSION
-#define FIRMWARE_VERSION "1.0.0"
+#define FIRMWARE_VERSION "1.0.1"
 #endif
 #define FIRMWARE_BUILT __DATE__ " " __TIME__
 
@@ -189,6 +189,7 @@ bool quantityUsable(const SensorReadings& r, int q) {
 
 const unsigned long READ_INTERVAL_MS = 1000;     // sample the sensors this often
 const unsigned long STATUS_RECHECK_MS = 30000;   // retry failed sensor inits
+const unsigned long AP_IDLE_REBOOT_MS = 300000;  // setup AP with no client: reboot and retry WiFi
 const uint16_t HTTP_TIMEOUT_MS = 10000;
 const uint16_t DNS_PORT = 53;
 char ap_ssid[16];                       // "Sensor-XXXX" from the factory MAC
@@ -210,6 +211,7 @@ WebServerType server(80);
 DNSServer dns;
 
 bool ap_mode = false;
+unsigned long ap_last_client_ms = 0;   // last time a station was seen on the setup AP
 bool mdns_active = false;              // mDNS responder started and needs polling
 bool init_ok[S_COUNT];
 SensorReadings last_readings[S_COUNT];
@@ -1815,6 +1817,7 @@ void startAccessPoint() {
     ap_mode = true;
     WiFi.mode(WIFI_AP);
     WiFi.softAP(ap_ssid);
+    ap_last_client_ms = millis();
     dns.start(DNS_PORT, "*", WiFi.softAPIP());
     Serial.printf("Access point %s, IP %s\n", ap_ssid, WiFi.softAPIP().toString().c_str());
 }
@@ -1888,6 +1891,24 @@ void maintainWiFi() {
     Serial.printf("WiFi reconnected, IP %s\n", WiFi.localIP().toString().c_str());
 }
 
+// The setup AP is a fallback, not a destination: if nobody connects for five
+// minutes, reboot so the device retries the configured network and comes back
+// up in station mode (or in the setup AP if the network is still unreachable).
+void maintainAccessPoint() {
+    if (!ap_mode) return;
+
+    unsigned long now = millis();
+    if (WiFi.softAPgetStationNum() > 0) {
+        ap_last_client_ms = now;
+        return;
+    }
+    if (now - ap_last_client_ms < AP_IDLE_REBOOT_MS) return;
+
+    Serial.printf("No client on %s for %lu s, rebooting\n", ap_ssid, AP_IDLE_REBOOT_MS / 1000UL);
+    delay(100);  // let the log line reach the UART
+    ESP.restart();
+}
+
 void loop() {
     if (ap_mode) dns.processNextRequest();
 #if defined(ESP8266)
@@ -1895,6 +1916,7 @@ void loop() {
 #endif
     server.handleClient();
     maintainWiFi();
+    maintainAccessPoint();
 
     unsigned long now = millis();
 

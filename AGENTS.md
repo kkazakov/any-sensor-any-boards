@@ -52,7 +52,7 @@ Device configuration lives in `/config.json` in LittleFS and is edited at the we
 
 Single translation unit `src/main.cpp` (~1450 lines) plus generated `src/chota_css_gz.h`. `web/chota.min.css` is the Chota source; `tools/embed_web_assets.py` (a `pre:` extra script) gzips it into that header on build. `include/`, `lib/`, `test/` are empty PlatformIO stubs.
 
-`FIRMWARE_VERSION` (`src/main.cpp`, currently `1.0.0`) is bumped on every release. The compile-time `__DATE__`/`__TIME__` stamp is the build date. Both are exposed as `version` and `build_date` in `/api/status`, printed on the boot log, and shown in the page footer.
+`FIRMWARE_VERSION` (`src/main.cpp`, currently `1.0.1`) is bumped on every release. The compile-time `__DATE__`/`__TIME__` stamp is the build date. Both are exposed as `version` and `build_date` in `/api/status`, printed on the boot log, and shown in the page footer.
 
 | Area | Responsibility |
 |---|---|
@@ -121,7 +121,7 @@ attrs["device_class"] = deviceClass;
 - **No sensor is enabled by default:** `applyDefaults` sets every `per[].enabled` false. A v1 config migration still enables the migrated sensor; otherwise a fresh device publishes nothing until the user selects one.
 - **mDNS needs `MDNS.update()` in `loop()` on ESP8266.** Without it `MDNS.begin()` still returns true and the boot log prints the URL, but the responder never answers queries and `<name>.local` silently fails to resolve.
 - **Blocking I/O stalls the page.** `HTTPClient` calls use a 10 s timeout in `loop()`; while a dead sink is being contacted the web server pauses for up to 10 s per request. Keep timeouts short rather than making calls from a second task.
-- **No WiFi means AP fallback, not a brick.** A 30 s join failure (boot or later) switches to the `Sensor-XXXX` AP mode with captive DNS. The suffix is the last two MAC bytes, built once in `buildApSsid()`; it is static across boots/flashes and exposed as `ap_name` in `/api/status`. Reconfiguring WiFi from the AP page needs a reboot, which is expected.
+- **No WiFi means AP fallback, not a brick.** A 30 s join failure (boot or later) switches to the `Sensor-XXXX` AP mode with captive DNS. The suffix is the last two MAC bytes, built once in `buildApSsid()`; it is static across boots/flashes and exposed as `ap_name` in `/api/status`. Reconfiguring WiFi from the AP page needs a reboot, which is expected. **The setup AP is not a resting place:** if no station is associated for 5 minutes (`AP_IDLE_REBOOT_MS`), `maintainAccessPoint()` reboots the device so it retries the configured network; a connected client resets that timer, and a disconnect starts a fresh 5-minute window.
 - **Sensor retry is throttled to 30 s** (`STATUS_RECHECK_MS`) for I2C sensors, so a wrong type/pin selection can be fixed from the page without flashing. The DHT22 has no init ack and is not retried this way.
 - **Diagnose a silent sensor with `aht.getStatus()`**: bit `AHTX0_STATUS_CALIBRATED` (`0x08`) must be set; a real AHT10 reads `0x18` idle.
 - **BMP180 uses the Adafruit BMP085 driver** (same chip family); BMP280 has its own Adafruit BMP280 driver — the BME280 driver rejects BMP280's chip ID `0x58`. BH1750 uses `claws/BH1750` and returns `-1` on a failed read. Humidity: AHT10/BME280/ENS160+AHT21/DHT22; pressure: BMP180/BMP280/BME280; eCO2/TVOC/AQI: ENS160 only; lux: BH1750 only.
