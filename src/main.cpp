@@ -796,6 +796,21 @@ void sanitizeEntityId(const char* src, char* dst, size_t dst_size) {
     dst[o] = '\0';
 }
 
+// mDNS hostnames allow [a-z0-9-]; fold anything else to '-' and drop doubled
+// or edge separators, so "Test Sensor 1" becomes "test-sensor-1".
+void sanitizeHostname(const char* src, char* dst, size_t dst_size) {
+    size_t o = 0;
+    for (size_t i = 0; src[i] && o + 1 < dst_size; i++) {
+        char c = src[i];
+        if (c >= 'A' && c <= 'Z') c += 32;
+        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) c = '-';
+        if (c == '-' && (o == 0 || dst[o - 1] == '-')) continue;
+        dst[o++] = c;
+    }
+    while (o > 0 && dst[o - 1] == '-') o--;
+    dst[o] = '\0';
+}
+
 // POSTs one state. HA creates the entity on first sight; no YAML anywhere.
 bool pushStateToHomeAssistant(int t, int q, float value) {
     const Quantity& quant = QUANTITIES[q];
@@ -1044,6 +1059,9 @@ input:disabled { cursor: not-allowed; }
     <label>Network name (SSID)<input type="text" id="wifi_ssid" autocomplete="off"></label>
     <label>Password <small>(leave blank to keep current)</small>
       <input type="password" id="wifi_password" autocomplete="new-password"></label>
+    <label>Device name <small>(mDNS hostname; letters, digits, dashes)</small>
+      <input type="text" id="sensor_name" maxlength="32" autocomplete="off"></label>
+    <p class="hint">Changes <code>&lt;name&gt;.local</code> and the default Home Assistant names of sensors added later. Names of existing sensors keep their entity IDs.</p>
     <footer><button type="button" class="button primary" id="save-wifi">Save and restart</button>
       <span class="save-msg" id="msg-wifi"></span></footer>
   </div>
@@ -1337,6 +1355,7 @@ input:disabled { cursor: not-allowed; }
   fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) {
     cfg = c;
     $('wifi_ssid').value = c.wifi_ssid || '';
+    $('sensor_name').value = c.sensor_name || '';
     secretPlaceholder($('wifi_password'), c.wifi_password_set);
     $('sda_pin').value = c.sda_label;
     $('scl_pin').value = c.scl_label;
@@ -1409,6 +1428,7 @@ input:disabled { cursor: not-allowed; }
   $('save-wifi').addEventListener('click', function () {
     var fd = new FormData();
     fd.append('wifi_ssid', $('wifi_ssid').value);
+    fd.append('sensor_name', $('sensor_name').value);
     if ($('wifi_password').value) fd.append('wifi_password', $('wifi_password').value);
     postSave('/api/save/wifi', fd, 'msg-wifi', this);
   });
@@ -1553,6 +1573,15 @@ void handleSaveWifi() {
     copyStr(cfg.wifi_ssid, sizeof(cfg.wifi_ssid), server.arg("wifi_ssid").c_str());
     if (server.arg("wifi_password").length()) {
         copyStr(cfg.wifi_password, sizeof(cfg.wifi_password), server.arg("wifi_password").c_str());
+    }
+    if (server.hasArg("sensor_name")) {
+        char name[sizeof(cfg.sensor_name)];
+        sanitizeHostname(server.arg("sensor_name").c_str(), name, sizeof(name));
+        if (!name[0]) {
+            server.send(400, "application/json", "{\"ok\":false,\"error\":\"device name needs at least one letter or digit\"}");
+            return;
+        }
+        copyStr(cfg.sensor_name, sizeof(cfg.sensor_name), name);
     }
     if (!saveConfig()) { sendSaveError(); return; }
     sendSaveOk(true);
@@ -1751,6 +1780,7 @@ void handleApiConfig() {
     JsonDocument doc;
     doc["wifi_ssid"] = cfg.wifi_ssid;
     doc["wifi_password_set"] = cfg.wifi_password[0] != '\0';
+    doc["sensor_name"] = cfg.sensor_name;
     doc["sda_pin"] = cfg.sda_pin;
     doc["scl_pin"] = cfg.scl_pin;
     doc["dht_pin"] = cfg.dht_pin;

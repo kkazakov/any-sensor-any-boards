@@ -72,7 +72,7 @@ Data contract is `SensorReadings { temperature, humidity, pressure, eco2, tvoc, 
 | `GET /chota.min.css` | gzipped Chota, `Content-Encoding: gzip`, cached 24 h |
 | `POST /api/probe` | tries configured I2C pins first, then board-specific GPIO pairs × known addresses, identifies chips by ID register; `{ok, sda, scl, sda_label, scl_label, found[]}`. |
 | `POST /api/probe/dht` | tests the configured DHT pin, then exposed GPIOs for a DHT22/AM2302; `{ok, pin, pin_label}`. Skips SDA/SCL. |
-| `POST /api/save/<section>` | form-urlencoded: `wifi`, `hardware` (SDA/SCL/DHT), `sensors`, `ha`, `ha_sensor`, `osem_server`, `osem`; `ha_sensor` and `osem` take `type`; replies JSON `{ok, restart}` |
+| `POST /api/save/<section>` | form-urlencoded: `wifi` (SSID, password, `sensor_name`), `hardware` (SDA/SCL/DHT), `sensors`, `ha`, `ha_sensor`, `osem_server`, `osem`; `ha_sensor` and `osem` take `type`; replies JSON `{ok, restart}` |
 | `GET /api/status` | `version`, `build_date`, wifi + global `ha` probe block + `sensors.<type>` blocks: `ok`, usable readings, per-sensor `ha`/`osem` state |
 | `GET /api/config` | saved config incl. `per.<type>` blocks and SDA/SCL/DHT pin labels; passwords and `ha_token` only as `*_set` booleans |
 | `GET /api/reading` | flat readings keyed by enabled sensor type; `503` when none read valid |
@@ -126,7 +126,7 @@ attrs["device_class"] = deviceClass;
 - **Diagnose a silent sensor with `aht.getStatus()`**: bit `AHTX0_STATUS_CALIBRATED` (`0x08`) must be set; a real AHT10 reads `0x18` idle.
 - **BMP180 uses the Adafruit BMP085 driver** (same chip family); BMP280 has its own Adafruit BMP280 driver — the BME280 driver rejects BMP280's chip ID `0x58`. BH1750 uses `claws/BH1750` and returns `-1` on a failed read. Humidity: AHT10/BME280/ENS160+AHT21/DHT22; pressure: BMP180/BMP280/BME280; eCO2/TVOC/AQI: ENS160 only; lux: BH1750 only.
 - **OpenSenseMap succeeds only on HTTP 201**; the auth header is sent verbatim as `Authorization: <value>` and only when non-empty.
-- **Changing a per-sensor HA name** changes that sensor's entity IDs; old HA entities linger unless deleted. The device name (`sensor_name`, mDNS) is not editable from the page.
+- **Changing a per-sensor HA name** changes that sensor's entity IDs; old HA entities linger unless deleted. The device name (`sensor_name`, mDNS hostname) is edited in the Wi-Fi card and saved with **Save and restart**; `sanitizeHostname` folds it to `[a-z0-9-]`. Renaming the device does not rename existing sensors' stored `ha_name`, so their HA entity IDs stay put; only sensors enabled afterwards inherit the new default prefix.
 - Runtime config is unencrypted flash; assume anyone with the device or the page can read the WiFi credentials.
 - **Chota override traps:** `.col-12` is defined after `.col-6` and wins when both are present (use plain `.col` or `-md`/`-lg` variants); `.nav .brand` and `[type=text]:focus` outrank `.brand` / `input:focus`, and the `max-width:480px` block flips `.nav` to column — page CSS must out-specify all three.
 - **Page theme** defaults to dark, persists in `localStorage('theme')`; the head init script must stay before the stylesheet link or the first paint flashes the wrong theme.
